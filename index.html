@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crypto Wallet of Bitcoin Trading andMining Company</title>
+
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+
+<style>
+
+/* ================= THEME ================= */
+:root{
+ --bg:#0b0e11;
+ --card:#161a1e;
+ --text:#fff;
+ --accent:#f0b90b;
+ --green:#00ffa6;
+ --red:#ff4d4d;
+}
+
+.light{
+ --bg:#f4f6f8;
+ --card:#fff;
+ --text:#111;
+ --accent:#f7931a;
+}
+
+body{
+ margin:0;
+ font-family:Arial;
+ background:var(--bg);
+ color:var(--text);
+ overflow-x:hidden;
+ transition:.3s;
+}
+
+/* splash */
+#splash{
+ position:fixed;
+ inset:0;
+ background:#0b0e11;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-size:28px;
+ color:#f0b90b;
+ z-index:9999;
+ animation:fadeOut 2s forwards 2s;
+}
+@keyframes fadeOut{to{opacity:0;visibility:hidden}}
+
+.app{
+ max-width:420px;
+ margin:auto;
+ padding:18px;
+ padding-bottom:95px;
+}
+
+.card{
+ background:var(--card);
+ padding:18px;
+ border-radius:18px;
+ margin-top:15px;
+ box-shadow:0 6px 20px rgba(0,0,0,.3);
+ animation:slideUp .4s ease;
+}
+
+@keyframes slideUp{
+ from{opacity:0;transform:translateY(30px)}
+ to{opacity:1;transform:translateY(0)}
+}
+
+input,select{
+ width:100%;
+ padding:13px;
+ margin-top:10px;
+ border:none;
+ border-radius:10px;
+ background:#0f1419;
+ color:#fff;
+}
+
+.light input,.light select{background:#eee;color:#111;}
+
+button{
+ width:100%;
+ padding:14px;
+ margin-top:12px;
+ border:none;
+ border-radius:10px;
+ font-weight:bold;
+ background:var(--accent);
+ cursor:pointer;
+ transition:.25s;
+}
+button:hover{transform:translateY(-2px)}
+
+.logout{background:var(--red)}
+
+.balance{
+ text-align:center;
+ font-size:36px;
+ color:var(--accent);
+ font-weight:bold;
+}
+
+.price{color:var(--green);text-align:center}
+
+/* ticker */
+.ticker{
+ white-space:nowrap;
+ overflow:hidden;
+ border-bottom:1px solid #222;
+ padding:8px 0;
+}
+.ticker span{
+ display:inline-block;
+ padding-left:100%;
+ animation:ticker 18s linear infinite;
+}
+@keyframes ticker{
+ from{transform:translateX(0)}
+ to{transform:translateX(-100%)}
+}
+
+/* crypto buttons */
+.crypto-select{display:flex;gap:10px}
+.crypto{
+ flex:1;
+ background:#0f1419;
+ padding:12px;
+ border-radius:12px;
+ text-align:center;
+ cursor:pointer;
+ border:2px solid transparent;
+}
+.crypto.active{border-color:var(--accent)}
+.crypto img{width:26px}
+
+/* pages */
+.page{display:none}
+.page.active{display:block}
+
+/* navbar */
+.navbar{
+ position:fixed;
+ bottom:0;
+ left:0;
+ right:0;
+ max-width:420px;
+ margin:auto;
+ background:var(--card);
+ display:flex;
+ justify-content:space-around;
+ padding:12px 0;
+ border-top:1px solid #222;
+}
+
+.navitem{font-size:12px;color:#aaa;cursor:pointer}
+.navitem.active{color:var(--accent)}
+
+.toggle{
+ position:fixed;
+ top:10px;
+ right:10px;
+ padding:8px 12px;
+ background:var(--card);
+ border:none;
+ border-radius:10px;
+ color:var(--text);
+}
+
+/* notification */
+#notify{
+ position:fixed;
+ top:70px;
+ left:50%;
+ transform:translateX(-50%);
+ background:#111;
+ padding:12px 18px;
+ border-radius:10px;
+ display:none;
+}
+
+.tx{
+ display:flex;
+ justify-content:space-between;
+ border-bottom:1px solid #222;
+ padding:10px 0;
+}
+
+#chart{height:300px}
+
+</style>
+</head>
+
+<body>
+
+<div id="splash">Company Crypto Wallet</div>
+<div id="notify"></div>
+<button class="toggle" onclick="toggleTheme()">🌙/☀️</button>
+
+<!-- LOGIN -->
+<div id="login" class="app">
+<div class="card">
+<h2>Email Login</h2>
+<input id="email" placeholder="Enter email">
+<button onclick="sendCode()">Send OTP</button>
+</div>
+</div>
+
+<!-- VERIFY -->
+<div id="verify" class="app" style="display:none;">
+<div class="card">
+<h3>Enter Code</h3>
+<input id="codeInput">
+<button onclick="verifyCode()">Verify</button>
+<div id="msg"></div>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="app" style="display:none;">
+
+<div class="ticker">
+<span> BTC ↑ $67,420 • ETH ↑ $3,420 • SOL ↑ $152 • BNB ↑ $610 • XRP ↑ $0.62 </span>
+</div>
+
+<!-- HOME -->
+<div id="home" class="page active">
+<div class="card">
+<div class="balance">$172,500.00</div>
+<div class="price">BTC: $<span id="btcPrice">...</span></div>
+<button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+<div id="chart"></div>
+</div>
+</div>
+
+<!-- TRADE -->
+<div id="trade" class="page">
+<div class="card">
+
+<div class="crypto-select">
+<div class="crypto active" onclick="selectCrypto('BTC',this)">
+<img src="https://cryptologos.cc/logos/bitcoin-btc-logo.png"> BTC
+</div>
+
+<div class="crypto" onclick="selectCrypto('USDT',this)">
+<img src="https://cryptologos.cc/logos/tether-usdt-logo.png"> USDT
+</div>
+</div>
+
+<input id="amount" placeholder="Amount">
+<input id="address" placeholder="Wallet Address">
+
+<select id="network">
+<option value="">Select Network</option>
+<option>BTC</option>
+<option>TRC20</option>
+<option>BEP20</option>
+<option>ERC20</option>
+</select>
+
+<button onclick="withdraw()">Withdraw</button>
+<div id="withdrawMsg"></div>
+
+</div>
+</div>
+
+<!-- WALLET -->
+<div id="wallet" class="page">
+<div class="card" id="txList">
+<h3>Transactions</h3>
+</div>
+</div>
+
+</div>
+
+<!-- NAV -->
+<div class="navbar">
+<div class="navitem active" onclick="switchPage('home',this)">Home</div>
+<div class="navitem" onclick="switchPage('trade',this)">Trade</div>
+<div class="navitem" onclick="switchPage('wallet',this)">Wallet</div>
+</div>
+
+<script>
+
+/* THEME */
+function toggleTheme(){document.body.classList.toggle("light")}
+
+/* EMAILJS (your original working method) */
+emailjs.init("Pb23BwZ34aBz06x0t");
+let generatedCode;
+
+function sendCode(){
+ let mail=email.value;
+ if(!mail) return alert("Enter email");
+
+ generatedCode=Math.floor(100000+Math.random()*900000);
+
+ emailjs.send("service_3gx0wqk","template_4u4t4ur",{
+  to_email:mail,
+  code:generatedCode
+ }).then(()=>{
+  alert("OTP Sent");
+  login.style.display="none";
+  verify.style.display="block";
+ });
+}
+
+function verifyCode(){
+ if(codeInput.value==generatedCode){
+  verify.style.display="none";
+  dashboard.style.display="block";
+  localStorage.setItem("loggedIn","true");
+  initChart();
+  fakeNotifications();
+ }
+ else msg.innerText="Invalid Code";
+}
+
+/* auto login */
+if(localStorage.getItem("loggedIn")){
+ login.style.display="none";
+ dashboard.style.display="block";
+ setTimeout(initChart,200);
+}
+
+/* logout */
+function logout(){
+ localStorage.removeItem("loggedIn");
+ location.reload();
+}
+
+/* page switching */
+function switchPage(id,el){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+
+ document.querySelectorAll(".navitem").forEach(n=>n.classList.remove("active"));
+ el.classList.add("active");
+}
+
+/* crypto select */
+let selectedCrypto="BTC";
+function selectCrypto(name,el){
+ selectedCrypto=name;
+ document.querySelectorAll(".crypto").forEach(c=>c.classList.remove("active"));
+ el.classList.add("active");
+}
+
+/* withdraw */
+function withdraw(){
+ if(!network.value||!address.value){
+  withdrawMsg.innerText="Enter address & network";
+  return;
+ }
+ withdrawMsg.innerText="withdrawal pending due to approval fee of($900.00)";
+ showNotify("Withdrawal submitted");
+}
+
+/* live BTC price */
+async function loadBTC(){
+ let r=await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd");
+ let d=await r.json();
+ btcPrice.innerText=d.bitcoin.usd.toLocaleString();
+}
+loadBTC();
+setInterval(loadBTC,30000);
+
+/* chart */
+let chart,series;
+function initChart(){
+ if(chart) return;
+
+ chart=LightweightCharts.createChart(chart=document.getElementById("chart"),{
+  layout:{background:{color:'transparent'},textColor:'#AAA'},
+  width:chart.clientWidth,
+  height:300
+ });
+
+ series=chart.addCandlestickSeries();
+ loadCandles();
+}
+
+async function loadCandles(){
+ let r=await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=100");
+ let data=await r.json();
+ series.setData(data.map(c=>({
+  time:c[0]/1000,
+  open:+c[1],
+  high:+c[2],
+  low:+c[3],
+  close:+c[4]
+ })));
+}
+
+/* notifications */
+function showNotify(text){
+ notify.innerText=text;
+ notify.style.display="block";
+ setTimeout(()=>notify.style.display="none",3000);
+}
+
+/* fake transactions */
+setInterval(()=>{
+ let div=document.createElement("div");
+ div.className="tx";
+ div.innerHTML=`<span>Deposit BTC</span><span style="color:#00ffa6">+0.${Math.floor(Math.random()*5)} BTC</span>`;
+ txList.appendChild(div);
+},8000);
+
+function fakeNotifications(){
+ setInterval(()=>showNotify("Deposit confirmed ✅"),15000);
+}
+
+</script>
+</body>
+</html>
